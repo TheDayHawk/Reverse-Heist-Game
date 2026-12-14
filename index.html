@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reverse Heist — 3D First-Person Prototype</title>
+  <link rel="stylesheet" href="style.css?v=5" />
+</head>
+<body>
+  <div id="app">
+    <div id="game-wrapper">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Center Crosshair & Interaction Prompt -->
+      <div id="crosshair-hud" class="hidden">
+        <div class="crosshair-dot"></div>
+        <svg class="progress-ring" width="56" height="56" viewBox="0 0 56 56">
+          <circle class="progress-ring-bg" cx="28" cy="28" r="22" />
+          <circle id="progress-ring-fill" class="progress-ring-fill" cx="28" cy="28" r="22" />
+        </svg>
+        <div id="interact-prompt" class="interact-prompt hidden">[E] Hang Painting</div>
+      </div>
+
+      <!-- Off-screen Directional Arrow Indicator -->
+      <div id="dir-indicator" class="dir-indicator hidden">
+        <span id="dir-arrow">➤</span>
+        <span id="dir-label">OBJECTIVE</span>
+      </div>
+
+      <!-- Top Left HUD: Wristwatch + Mini-Map -->
+      <div id="top-left-hud" class="hud-panel hidden">
+        <div id="watch-hud">
+          <div class="watch-bezel">
+            <div class="watch-header">
+              <span class="watch-label">CHRONO-SYNC</span>
+              <span id="watch-timer" class="watch-timer">60.0</span>
+            </div>
+            <div class="watch-divider"></div>
+            <div class="watch-directive-label">NEXT CORRECTION:</div>
+            <div id="watch-directive" class="watch-directive">RETURN PAINTING TO FRAME</div>
+            <div class="watch-footer">
+              <div class="bag-status">
+                <span class="bag-label">BAG:</span>
+                <span id="bag-painting" class="bag-item" title="Stolen Painting">🖼️</span>
+                <span id="bag-vase" class="bag-item" title="Stolen Vase">🏺</span>
+                <span id="bag-diamond" class="bag-item" title="Stolen Diamond">💎</span>
+              </div>
+              <div id="fracture-count" class="fracture-count">FRACTURES: 7</div>
+            </div>
+          </div>
+        </div>
+        <div id="minimap-panel">
+          <div class="minimap-header">GALLERY RADAR</div>
+          <canvas id="minimapCanvas" width="168" height="120"></canvas>
+        </div>
+      </div>
+
+      <!-- Animated Robber Avatar Portrait (Bottom Left) -->
+      <div id="robber-hud" class="hud-panel hidden">
+        <canvas id="robberCanvas" width="110" height="110"></canvas>
+        <div id="robber-state-tag" class="robber-state-tag">STEALTH</div>
+      </div>
+
+      <!-- Controls & Audio Toggle (Top Right) -->
+      <div id="controls-hud" class="hud-panel hidden">
+        <div class="controls-pills">
+          <span class="pill"><kbd>WASD</kbd> Move</span>
+          <span class="pill"><kbd>Mouse</kbd> / <kbd>◀ ▶</kbd> Look</span>
+          <span class="pill"><kbd>Shift</kbd> Sprint</span>
+          <span class="pill"><kbd>E</kbd> / <kbd>Click</kbd> Act</span>
+          <span class="pill"><kbd>R</kbd> Reset</span>
+          <button id="mute-btn" class="pill btn-pill" title="Toggle Audio (M)">🔊</button>
+        </div>
+      </div>
+
+      <!-- Non-blocking Dialogue / Earpiece Feed (Bottom Center) -->
+      <div id="dialogue-feed" class="dialogue-feed hidden">
+        <div id="dialogue-speaker" class="dialogue-speaker">EARPIECE</div>
+        <div id="dialogue-text" class="dialogue-text">“You’re out. What are you waiting for?”</div>
+      </div>
+
+      <!-- Detection Warning Bar (Center Top) -->
+      <div id="suspicion-hud" class="suspicion-hud hidden">
+        <div class="suspicion-label">DETECTED!</div>
+        <div class="suspicion-track">
+          <div id="suspicion-fill" class="suspicion-fill"></div>
+        </div>
+      </div>
+
+      <!-- Title Screen -->
+      <div id="screen-title" class="overlay-screen">
+        <div class="card title-card">
+          <div class="eyebrow">FIRST-PERSON 3D STEALTH PROTOTYPE</div>
+          <h1 class="glitch-title">REVERSE HEIST</h1>
+          <p class="pitch">“Stealing it was easy. Putting it back is the hard part.”</p>
+          <div class="setup-box">
+            <p>You’re beneath the museum skylight with three stolen treasures in your bag.</p>
+            <p>Follow the glowing floor arrows to undo your theft in reverse order before time runs out.</p>
+          </div>
+          <div class="controls-grid">
+            <div><kbd>W A S D</kbd><span>Move / Strafe</span></div>
+            <div><kbd>Mouse</kbd> or <kbd>◀ ▶</kbd><span>Look Around</span></div>
+            <div><kbd>Shift</kbd><span>Sprint</span></div>
+            <div><kbd>E</kbd> / <kbd>Space</kbd> / <kbd>Click</kbd><span>Return / Lock</span></div>
+          </div>
+          <button id="btn-start" type="button" class="primary-btn">GRAB ESCAPE ROPE</button>
+        </div>
+      </div>
+
+      <!-- Timeline Fracture Freeze Overlay -->
+      <div id="screen-fracture" class="overlay-screen hidden transparent-bg">
+        <div class="fracture-banner">
+          <div class="fracture-alert">⚠ TIMELINE FRACTURE ⚠</div>
+          <div class="fracture-sub">Undo your theft in reverse order.</div>
+          <div class="fracture-countdown">60 seconds until you are erased.</div>
+        </div>
+      </div>
+
+      <!-- Fail Screen -->
+      <div id="screen-fail" class="overlay-screen hidden">
+        <div class="card fail-card">
+          <div id="fail-eyebrow" class="eyebrow danger">TIMELINE COLLAPSE</div>
+          <h2 id="fail-title">ERASED</h2>
+          <p id="fail-reason" class="fail-reason">The anomaly consumed you before the theft was undone.</p>
+          <button id="btn-retry" class="primary-btn danger-btn">REWIND TIMELINE [R]</button>
+        </div>
+      </div>
+
+      <!-- Victory / Ending Screen -->
+      <div id="screen-win" class="overlay-screen hidden">
+        <div class="card win-card">
+          <div class="eyebrow success">NOTHING STOLEN. NOTHING LOST.</div>
+          <h2>TIMELINE RESTORED</h2>
+          <div class="ending-dialogue">
+            <p class="line partner"><span class="tag">PARTNER:</span> “So… how much did we make?”</p>
+            <p class="line thief"><span class="tag">YOU:</span> “We’re alive.”</p>
+          </div>
+          <div class="stats-row">
+            <div class="stat">
+              <span class="stat-val" id="stat-time">04.2s</span>
+              <span class="stat-lbl">TIME LEFT</span>
+            </div>
+            <div class="stat">
+              <span class="stat-val" id="stat-alerts">0</span>
+              <span class="stat-lbl">NEAR MISSES</span>
+            </div>
+          </div>
+          <button id="btn-play-again" class="primary-btn">PLAY AGAIN [R]</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="debug-error" style="display:none;position:fixed;bottom:10px;right:10px;z-index:9999;background:#7f1d1d;color:#fecaca;padding:10px 14px;border-radius:8px;font-family:monospace;font-size:12px;max-width:420px;"></div>
+  <script type="module" src="game.js?v=5"></script>
+</body>
+</html>
